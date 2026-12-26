@@ -242,10 +242,6 @@ async function sumarTickersBrokerFaltantes(quotesFmp) {
 }
 
 
-let activoSeleccionado = "NVDA";
-let timeframeSeleccionado = "D";
-let datosActualesMercado = [];
-
 // Abre el gráfico del ticker en TradingView sin seleccionar la fila.
 function abrirTradingViewTicker(symbol) {
   const ticker = String(symbol || "").trim().toUpperCase();
