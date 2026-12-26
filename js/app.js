@@ -258,7 +258,6 @@ function abrirTradingViewTicker(symbol) {
 // mismo indicador con longitudes distintas vía configuración (eso requiere
 // la Charting Library de pago) - por eso usamos solo una MME configurable.
 const ESTUDIOS_MME = ["MACD@tv-basicstudies", "MAExp@tv-basicstudies"];
-const LONGITUD_MME_DEFECTO = 50;
 
 // Opciones comunes de TradingView para tener SIEMPRE el gráfico completo
 // (herramientas de dibujo, rangos de fecha, detalles, etc.) en las 3 pestañas.
