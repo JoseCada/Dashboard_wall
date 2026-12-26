@@ -1,7 +1,6 @@
+
 // ============================================================================
 // CONFIGURACIÓN DE SUPABASE
-// Reemplaza las comillas por tus datos obtenidos de Supabase
-// (Project Settings -> API)
 // ============================================================================
 const SUPABASE_URL = 'https://gfppjofgirohuwzxmayu.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_RX5g1hYs0cqL4eyUOTONeg_ZhZOFms_';
@@ -10,12 +9,12 @@ const SUPABASE_KEY = 'sb_publishable_RX5g1hYs0cqL4eyUOTONeg_ZhZOFms_';
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 // ============================================================================
-// OBJETO DB: MÉTODOS CRUD PARA LAS 4 PESTAÑAS
+// OBJETO DB: MÉTODOS CRUD
 // ============================================================================
 const DB = {
 
     // ------------------------------------------------------------------------
-    // TICKERS DE TU BROKER (Revolut) - para marcar qué activos puedes operar
+    // TICKERS DE TU BROKER (Revolut)
     // ------------------------------------------------------------------------
 
     async getBrokerTickers() {
@@ -38,7 +37,7 @@ const DB = {
                 .from('broker_tickers')
                 .insert([{ ticker: ticker.toUpperCase(), created_at: new Date().toISOString() }]);
 
-            if (error && error.code !== '23505') throw error; // 23505 = ya existía, se ignora
+            if (error && error.code !== '23505') throw error;
             return true;
         } catch (error) {
             console.error('Error al añadir el ticker del broker:', error.message);
@@ -61,7 +60,7 @@ const DB = {
         }
     },
 
-    // Precios cacheados por el scraping diario de Google Finance
+    // Precios cacheados por Google Finance
     async getGoogleFinancePrices() {
         try {
             const { data, error } = await supabaseClient
@@ -76,7 +75,7 @@ const DB = {
         }
     },
 
-    // Divergencias MACD detectadas por el escaneo diario
+    // Divergencias MACD
     async getDivergencias() {
         try {
             const { data, error } = await supabaseClient
@@ -94,10 +93,9 @@ const DB = {
     },
 
     // ------------------------------------------------------------------------
-    // PESTAÑA 1 Y 2: LISTA DE SEGUIMIENTO (WATCHLIST)
+    // PESTAÑA 1 Y 2: LISTA DE SEGUIMIENTO
     // ------------------------------------------------------------------------
-    
-    // Obtener la lista de seguimiento completa (favoritos primero)
+
     async getWatchlist() {
         try {
             const { data, error } = await supabaseClient
@@ -114,7 +112,6 @@ const DB = {
         }
     },
 
-    // Marcar/desmarcar un ticker como favorito dentro de la lista de seguimiento
     async toggleFavorito(ticker, favorito) {
         try {
             const { error } = await supabaseClient
@@ -130,7 +127,6 @@ const DB = {
         }
     },
 
-    // Guardar el precio de entrada objetivo que quieres vigilar para un ticker
     async setPrecioEntrada(ticker, precio) {
         try {
             const { error } = await supabaseClient
@@ -146,14 +142,12 @@ const DB = {
         }
     },
 
-    // Añadir un nuevo ticker a la lista de seguimiento
     async addToWatchlist(ticker) {
         try {
             const { data, error } = await supabaseClient
                 .from('watchlist')
                 .insert([{ ticker: ticker.toUpperCase(), created_at: new Date().toISOString() }]);
 
-            // Código 23505 = Clave duplicada (si ya estaba agregado, se ignora el error)
             if (error && error.code !== '23505') throw error;
             return true;
         } catch (error) {
@@ -162,7 +156,6 @@ const DB = {
         }
     },
 
-    // Eliminar un ticker de la lista de seguimiento
     async removeFromWatchlist(ticker) {
         try {
             const { error } = await supabaseClient
@@ -179,10 +172,9 @@ const DB = {
     },
 
     // ------------------------------------------------------------------------
-    // PESTAÑA 2 Y 3: ACTIVO SELECCIONADO PARA OPERAR
+    // ACTIVO SELECCIONADO PARA OPERAR
     // ------------------------------------------------------------------------
 
-    // Obtener el ticker seleccionado actualmente para calcular posición
     async getSelectedAsset() {
         try {
             const { data, error } = await supabaseClient
@@ -199,7 +191,6 @@ const DB = {
         }
     },
 
-    // Establecer qué activo se envía a la Mesa de Operaciones
     async setSelectedAsset(ticker) {
         try {
             const { error } = await supabaseClient
@@ -215,12 +206,9 @@ const DB = {
     },
 
     // ------------------------------------------------------------------------
-    // PESTAÑA 1: POSICIONES GUARDADAS (Calculadora de Riesgo -> Mi Portafolio)
-    // Tabla separada de "trades" (que se reserva para el libro FIFO de las
-    // pestañas 3 y 4). Aquí solo guardamos niveles de entrada/SL/TP.
+    // POSICIONES GUARDADAS
     // ------------------------------------------------------------------------
 
-    // Obtener todas las posiciones guardadas
     async getPositions() {
         try {
             const { data, error } = await supabaseClient
@@ -236,7 +224,6 @@ const DB = {
         }
     },
 
-    // Guardar una nueva posición desde la calculadora de riesgo
     async addPosition(position) {
         try {
             const { data, error } = await supabaseClient
@@ -262,8 +249,6 @@ const DB = {
         }
     },
 
-    // Actualizar estado/resultado/cierre de una posición (usado por la
-    // comprobación automática de precios)
     async updatePosition(id, updates) {
         try {
             const { error } = await supabaseClient
@@ -279,7 +264,6 @@ const DB = {
         }
     },
 
-    // Eliminar una posición guardada
     async deletePosition(id) {
         try {
             const { error } = await supabaseClient
@@ -296,10 +280,9 @@ const DB = {
     },
 
     // ------------------------------------------------------------------------
-    // PESTAÑA 3 Y 4: LIBRO DE OPERACIONES Y CARTERA (FIFO)
+    // LIBRO DE OPERACIONES Y CARTERA (FIFO)
     // ------------------------------------------------------------------------
 
-    // Obtener todas las operaciones registradas
     async getTrades() {
         try {
             const { data, error } = await supabaseClient
@@ -315,7 +298,6 @@ const DB = {
         }
     },
 
-    // Registrar una nueva compra/operación desde la Pestaña 3
     async addTrade(trade) {
         try {
             const { data, error } = await supabaseClient
@@ -338,14 +320,13 @@ const DB = {
         }
     },
 
-    // Cerrar una posición (Venta) para el cálculo de P&L / FIFO en la Pestaña 4
     async closeTrade(id, sellPrice) {
         try {
             const { error } = await supabaseClient
                 .from('trades')
-                .update({ 
-                    sell_price: sellPrice, 
-                    status: 'CERRADA' 
+                .update({
+                    sell_price: sellPrice,
+                    status: 'CERRADA'
                 })
                 .eq('id', id);
 
@@ -354,6 +335,29 @@ const DB = {
         } catch (error) {
             console.error('Error al cerrar la operación:', error.message);
             return false;
+        }
+    },
+
+    // ------------------------------------------------------------------------
+    // SCANNER DE MERCADO: GANADORES Y PERDEDORES
+    // Datos procedentes de QUANT LAB
+    // ------------------------------------------------------------------------
+
+    async getMarketScreener() {
+        try {
+            const { data, error } = await supabaseClient
+                .rpc('get_market_screener');
+
+            if (error) throw error;
+
+            return data || [];
+
+        } catch (error) {
+            console.error(
+                'Error al obtener el scanner de mercado:',
+                error.message
+            );
+            return [];
         }
     }
 };
