@@ -4402,10 +4402,6 @@ function formatearVolumen(v) {
 // ORDENACIÓN DEL SCANNER
 // ============================================================
 
-let ordenScanner = {
-  columna: null,
-  direccion: 'desc'
-};
 
 
 function ordenarScanner(columna) {
