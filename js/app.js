@@ -4812,7 +4812,7 @@ function cambiarTimeframe(tf) {
 // TICKERS DE TU BROKER
 // ============================================================
 
-let tickersBrokerSet = new Set();
+
 
 
 async function cargarTickersBroker() {
