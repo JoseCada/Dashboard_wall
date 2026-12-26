@@ -486,6 +486,7 @@ async function sumarTickersBrokerFaltantes(quotesFmp) {
 }
 
 
+
 async function cargarListaMercadoReal() {
 
   const selElement =
@@ -496,101 +497,83 @@ async function cargarListaMercadoReal() {
 
   if (!selElement || !tbody) return;
 
-  const tipoScreener =
-    selElement.value;
+  const tipoScreener = selElement.value;
 
   tbody.innerHTML =
-    '<tr>' +
-    '<td colspan="5" style="text-align:center; color:#787b86;">' +
-    'Cargando mercado...' +
-    '</td>' +
-    '</tr>';
+    '<tr><td colspan="5" style="text-align:center; color:#787b86;">Cargando mercado...</td></tr>';
 
   try {
 
-    // Pedimos hasta 1000 candidatos para que el listado alcance porcentajes
-    // menos extremos y pueda aproximarse mejor al listado del broker.
-    // El servidor aplica el mínimo de capitalización de 300 millones.
-    const url =
-      `${SUPABASE_URL}/functions/v1/market-screener?type=${tipoScreener}&count=1000&min_market_cap=100000000`;
+    if (tipoScreener === 'most_actives') {
 
-    const res = await fetch(url, {
-      headers: {
-        'Authorization':
-          `Bearer ${await obtenerTokenSesion()}`
-      }
-    });
+      const tickers = [...tickersBrokerSet];
 
-    if (!res.ok) {
+      const preciosGoogle =
+        await DB.getGoogleFinancePrices();
 
-      const detalle =
-        await res.json().catch(() => ({}));
+      const mapaPrecios = {};
 
-      throw new Error(
-        detalle.error ||
-        `Error ${res.status}`
-      );
+      (preciosGoogle || []).forEach(p => {
+        if (!p?.ticker) return;
+        mapaPrecios[String(p.ticker).toUpperCase()] = p;
+      });
+
+      datosActualesMercado = tickers.map(ticker => {
+        const info = mapaPrecios[ticker] || {};
+
+        return {
+          symbol: ticker,
+          name: '',
+          regularMarketPrice: Number(info.precio) || 0,
+          regularMarketChangePercent: Number(info.cambio_pct) || 0,
+          num_analistas: Number(info.num_analistas) || 0,
+          precio_objetivo: Number(info.precio_objetivo) || 0
+        };
+      });
+
+    } else {
+
+      // Consulta directa a QUANT LAB mediante RPC.
+      const registros = await DB.getMarketScreener();
+
+      const categoria =
+        tipoScreener === 'day_gainers'
+          ? 'GANADORES'
+          : 'PERDEDORES';
+
+      datosActualesMercado = (registros || [])
+        .filter(row => row.categoria === categoria)
+        .map(row => ({
+          symbol: row.symbol,
+          name: row.name || '',
+          exchange: row.exchange,
+          trade_date: row.trade_date,
+          regularMarketPrice: Number(row.precio) || 0,
+          regularMarketChangePercent: Number(row.variacion_pct) || 0,
+          regularMarketVolume: Number(row.volumen) || 0,
+          num_analistas: 0,
+          precio_objetivo: 0
+        }));
     }
 
-    const respuesta =
-      await res.json();
-
-    let quotes =
-      Array.isArray(respuesta) ? respuesta : [];
-
-    // No añadir aquí tickers del broker: esta tabla debe mostrar
-    // exclusivamente los mayores ganadores o perdedores del día.
-    // Normalizamos el porcentaje por si la API lo devuelve como texto.
-    const obtenerCambioPct = (item) => {
-      const valor =
-        item?.regularMarketChangePercent ??
-        item?.changesPercentage ??
-        item?.changePercentage ??
-        0;
-
-      const numero = typeof valor === 'string'
-        ? parseFloat(valor.replace('%', '').replace(',', '.'))
-        : Number(valor);
-
-      return Number.isFinite(numero) ? numero : 0;
-    };
-
-    if (tipoScreener === 'day_gainers') {
-      quotes = quotes
-        .filter(item => obtenerCambioPct(item) > 0)
-        .sort((a, b) => obtenerCambioPct(b) - obtenerCambioPct(a));
-    } else if (tipoScreener === 'day_losers') {
-      quotes = quotes
-        .filter(item => obtenerCambioPct(item) < 0)
-        .sort((a, b) => obtenerCambioPct(a) - obtenerCambioPct(b));
-    }
-
-    // Límite visible: hasta 250 resultados.
-    quotes = quotes.slice(0, 250);
-
-    datosActualesMercado = quotes;
-
-    renderizarFilasActivos(
-      datosActualesMercado
-    );
+    renderizarFilasActivos(datosActualesMercado);
 
   } catch (error) {
 
     console.error(
-      "Error al obtener mercado en tiempo real:",
+      'Error al obtener el scanner de QUANT LAB:',
       error
     );
 
     tbody.innerHTML =
       `<tr>
-        <td colspan="5"
-            style="text-align:center; color:var(--neg-red);">
-          ${error.message ||
-          'Error al conectar con el servidor'}
+        <td colspan="5" style="text-align:center; color:var(--neg-red);">
+          ${error.message || 'Error al conectar con QUANT LAB'}
         </td>
       </tr>`;
   }
 }
+
 
 
 // ============================================================
