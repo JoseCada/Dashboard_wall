@@ -12,6 +12,7 @@ const supabaseClient = supabase.createClient(
     SUPABASE_KEY
 );
 
+
 // ============================================================================
 // CONEXIÓN A QUANT LAB: DATOS DE MERCADO
 // ============================================================================
