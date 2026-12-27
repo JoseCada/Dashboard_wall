@@ -1,0 +1,58 @@
+{
+	"folders": [
+		{
+			"path": "../../Code_Wall"
+		},
+		{
+			"path": "../../Bio-Sport"
+		},
+		{
+			"path": "../../Py-BOT"
+		},
+		{
+			"path": "../../CryNAv"
+		},
+		{
+			"path": "../../app"
+		},
+		{
+			"path": "../../Masajes"
+		},
+		{
+			"path": "../../py"
+		},
+		{
+			"path": "../../Wallstreet_Script"
+		},
+		{
+			"path": "../../PostiA"
+		},
+		{
+			"path": "../../AppRevult"
+		},
+		{
+			"path": "../../BikeFit"
+		},
+		{
+			"path": "../../Empresa_personal"
+		},
+		{
+			"path": "../../opciones"
+		},
+		{
+			"path": "../../Juegos App"
+		},
+		{
+			"path": ".."
+		},
+		{
+			"path": "../../Python_Naiara"
+		},
+		{
+			"path": "../../Estrategia inversion +30%"
+		}
+	],
+	"settings": {
+		"liveServer.settings.multiRootWorkspaceName": "app"
+	}
+}
