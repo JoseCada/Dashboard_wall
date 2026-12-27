@@ -1,9 +1,4 @@
-
-// ============================================================================
-// CONFIGURACIÓN DE SUPABASE
-// ============================================================================
-
-// Supabase de Dashboard_wall: posiciones, operaciones, watchlist, etc.
+// Dashboard_wall
 const SUPABASE_URL = 'https://gfppjofgirohuwzxmayu.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_RX5g1hYs0cqL4eyUOTONeg_ZhZOFms_';
 
@@ -12,15 +7,9 @@ const supabaseClient = supabase.createClient(
     SUPABASE_KEY
 );
 
-
-// ============================================================================
-// CONEXIÓN A QUANT LAB: DATOS DE MERCADO
-// ============================================================================
-
-// Sustituye estos valores por los del proyecto QUANT LAB.
-// Supabase -> Project Settings -> API
-const QUANT_LAB_URL = 'TU_URL_DE_QUANT_LAB';
-const QUANT_LAB_KEY = 'TU_CLAVE_PUBLICABLE_DE_QUANT_LAB';
+// QUANT LAB
+const QUANT_LAB_URL = 'https://qezwrxcoqdkabgiqzulp.supabase.co';
+const QUANT_LAB_KEY = 'sb_publishable_Le-QbOdYTOXsGNR95vwJ2Q_bAOaNoiU';
 
 const quantLabClient = supabase.createClient(
     QUANT_LAB_URL,
