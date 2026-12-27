@@ -347,7 +347,31 @@ body {
     min-height: 400px !important;
   }
 }
+/* Celda de ticker con prioridad */
+.ticker-color-cell {
+    min-width: 65px;
+    text-align: center;
+    border-radius: 3px;
+    transition: background-color 0.2s ease;
+    cursor: pointer;
+}
 
+.ticker-color-cell:hover {
+    filter: brightness(1.2);
+}
+
+/* Selector de prioridad */
+.selector-color-seguimiento {
+    width: 100%;
+    min-width: 145px;
+    background: #2a2e39;
+    color: #fff;
+    border: 1px solid #787b86;
+    border-radius: 4px;
+    padding: 5px;
+    font-size: 11px;
+    cursor: pointer;
+}
 
 /* ============================================================
    OPERATIVA INTRADÍA — estilos aislados para la pestaña 5

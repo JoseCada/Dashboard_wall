@@ -2685,6 +2685,117 @@ async function agregarManualSeguimiento() {
   }
 }
 
+// ============================================================
+// COLORES DE PRIORIDAD DE LA LISTA DE SEGUIMIENTO
+// ============================================================
+
+const COLORES_SEGUIMIENTO = {
+  red: '#8b3030',
+  orange: '#9a5a20',
+  yellow: '#8a761c',
+  green: '#286344',
+  null: ''
+};
+
+
+// Aplica el color a la celda del ticker
+function aplicarColorSeguimiento(celda, color) {
+
+  const fondo = COLORES_SEGUIMIENTO[color] ?? '';
+
+  celda.style.backgroundColor = fondo;
+  celda.style.color = color === 'yellow' ? '#fff' : '#fff';
+  celda.style.cursor = 'pointer';
+
+}
+
+
+// Abre el selector al hacer clic en el ticker
+function mostrarSelectorColorSeguimiento(ticker, celda) {
+
+  event.stopPropagation();
+
+  if (celda.querySelector('select')) return;
+
+  const colorActual = celda.dataset.color || '';
+
+  celda.innerHTML = `
+    <select
+      class="selector-color-seguimiento"
+      onclick="event.stopPropagation()"
+      onchange="guardarColorSeguimiento('${ticker}', this)"
+      onblur="restaurarCeldaColor('${ticker}', this)"
+    >
+      <option value="" ${colorActual === '' ? 'selected' : ''}>
+        Sin clasificar
+      </option>
+
+      <option value="red" ${colorActual === 'red' ? 'selected' : ''}>
+        🔴 Prioridad alta
+      </option>
+
+      <option value="orange" ${colorActual === 'orange' ? 'selected' : ''}>
+        🟠 Prioridad media-alta
+      </option>
+
+      <option value="yellow" ${colorActual === 'yellow' ? 'selected' : ''}>
+        🟡 Prioridad media
+      </option>
+
+      <option value="green" ${colorActual === 'green' ? 'selected' : ''}>
+        🟢 Prioridad baja
+      </option>
+    </select>
+  `;
+
+  const selector = celda.querySelector('select');
+  selector.focus();
+
+}
+
+
+// Guarda el color en Supabase
+async function guardarColorSeguimiento(ticker, selector) {
+
+  const celda = selector.closest('td');
+  const color = selector.value || null;
+
+  selector.disabled = true;
+
+  const guardado = await DB.updateWatchlistColor(ticker, color);
+
+  if (!guardado) {
+
+    alert('No se pudo guardar el color. Comprueba la conexión con Supabase.');
+
+    restaurarCeldaColor(ticker, selector);
+    return;
+  }
+
+  celda.dataset.color = color || '';
+
+  celda.innerHTML = `<b>${ticker}</b>`;
+
+  aplicarColorSeguimiento(celda, color);
+
+}
+
+
+// Restaura la celda si se pierde el foco sin seleccionar
+function restaurarCeldaColor(ticker, selector) {
+
+  const celda = selector.closest('td');
+
+  if (!celda || !selector.isConnected) return;
+
+  celda.innerHTML = `<b>${ticker}</b>`;
+
+  aplicarColorSeguimiento(
+    celda,
+    celda.dataset.color || null
+  );
+
+}
 
 
 async function cargarListaSeguimiento() {
@@ -2729,16 +2840,15 @@ async function cargarListaSeguimiento() {
     items.forEach((item, index) => {
 
       const ticker = item.ticker;
-
       const cot = cotizaciones[ticker] || {};
-
       const price = Number(cot.regularMarketPrice) || 0;
-
       const entrada = item.precio_entrada;
 
       const fecha = item.created_at
         ? new Date(item.created_at).toLocaleDateString('es-ES')
         : '—';
+
+      const color = item.color || '';
 
       const tr = document.createElement('tr');
 
@@ -2760,7 +2870,13 @@ async function cargarListaSeguimiento() {
           </button>
         </td>
 
-        <td class="ticker-color-cell" data-ticker="${ticker}">
+        <td
+          class="ticker-color-cell"
+          data-ticker="${ticker}"
+          data-color="${color}"
+          title="Haz clic para cambiar la prioridad"
+          onclick="mostrarSelectorColorSeguimiento('${ticker}', this)"
+        >
           <b>${ticker}</b>
         </td>
 
@@ -2812,6 +2928,10 @@ async function cargarListaSeguimiento() {
           </button>
         </td>
       `;
+
+      const celdaTicker = tr.querySelector('.ticker-color-cell');
+
+      aplicarColorSeguimiento(celdaTicker, color);
 
       tr.onclick = () =>
         seleccionarActivoSeguimiento(ticker, tr);
