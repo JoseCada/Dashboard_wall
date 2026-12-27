@@ -2686,112 +2686,89 @@ async function agregarManualSeguimiento() {
 }
 
 
+
 async function cargarListaSeguimiento() {
 
-  const tbody =
-    document.getElementById(
-      'tbl-seguimiento-body'
-    );
+  const tbody = document.getElementById('tbl-seguimiento-body');
 
   if (!tbody) return;
 
-  tbody.innerHTML =
-    '<tr>' +
-    '<td colspan="5" style="text-align:center; color:#787b86;">' +
-    'Cargando...' +
-    '</td>' +
-    '</tr>';
+  tbody.innerHTML = `
+    <tr>
+      <td colspan="6" style="text-align:center; color:#787b86;">
+        Cargando...
+      </td>
+    </tr>
+  `;
 
-  const items =
-    await DB.getWatchlist();
+  try {
 
-  if (items.length === 0) {
+    const items = await DB.getWatchlist();
 
-    tbody.innerHTML =
-      '<tr>' +
-      '<td colspan="5" style="text-align:center; color:#787b86;">' +
-      'Aún no sigues ningún activo. Añádelo desde el Scanner o escribe un ticker arriba.' +
-      '</td>' +
-      '</tr>';
+    if (!items || items.length === 0) {
 
-    return;
-  }
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="6" style="text-align:center; color:#787b86;">
+            Aún no sigues ningún activo. Añádelo desde el Scanner o escribe un ticker arriba.
+          </td>
+        </tr>
+      `;
 
-  const cotizaciones =
-    await obtenerCotizaciones(
-      items.map(
-        i => i.ticker
-      )
+      return;
+    }
+
+    const cotizaciones = await obtenerCotizaciones(
+      items.map(i => i.ticker)
     );
 
-  tbody.innerHTML = '';
+    tbody.innerHTML = '';
 
-  const filasPorTicker = {};
+    const filasPorTicker = {};
 
-  items.forEach(
-    (item, index) => {
+    items.forEach((item, index) => {
 
-      const cot =
-        cotizaciones[item.ticker] ||
-        {};
+      const ticker = item.ticker;
 
-      const price =
-        cot.regularMarketPrice ||
-        0;
+      const cot = cotizaciones[ticker] || {};
 
-      const entrada =
-        item.precio_entrada;
+      const price = Number(cot.regularMarketPrice) || 0;
 
-      const tr =
-        document.createElement('tr');
+      const entrada = item.precio_entrada;
+
+      const fecha = item.created_at
+        ? new Date(item.created_at).toLocaleDateString('es-ES')
+        : '—';
+
+      const tr = document.createElement('tr');
 
       if (
-        item.ticker ===
-          activoSeguimientoSeleccionado ||
-        (
-          index === 0 &&
-          !activoSeguimientoSeleccionado
-        )
+        ticker === activoSeguimientoSeleccionado ||
+        (index === 0 && !activoSeguimientoSeleccionado)
       ) {
-
-        tr.classList.add(
-          'active-row'
-        );
+        tr.classList.add('active-row');
       }
 
       tr.innerHTML = `
 
         <td>
-
           <button
             class="star-btn"
-            onclick="
-              event.stopPropagation();
-              toggleFavoritoSeguimiento(
-                '${item.ticker}',
-                ${!!item.favorito}
-              )
-            "
+            onclick="event.stopPropagation(); toggleFavoritoSeguimiento('${ticker}', ${!!item.favorito})"
           >
-            ${
-              item.favorito
-                ? '⭐'
-                : '☆'
-            }
+            ${item.favorito ? '⭐' : '☆'}
           </button>
-
         </td>
 
-        <td>
-          <b>${item.ticker}</b>
+        <td class="ticker-color-cell" data-ticker="${ticker}">
+          <b>${ticker}</b>
         </td>
 
-        <td>
-          $${price.toFixed(2)}
-        </td>
+        <td>${fecha}</td>
+
+        <td>$${price.toFixed(2)}</td>
 
         <td>
-
           <input
             type="number"
             step="0.01"
@@ -2807,26 +2784,18 @@ async function cargarListaSeguimiento() {
               font-size:11px;
             "
             onclick="event.stopPropagation();"
-            onchange="
-              guardarPrecioEntrada(
-                '${item.ticker}',
-                this.value
-              )
-            "
+            onchange="guardarPrecioEntrada('${ticker}', this.value)"
           >
-
         </td>
 
         <td>
-
           <button
             class="star-btn"
             title="Abrir en TradingView"
             onclick="
               event.stopPropagation();
               window.open(
-                'https://es.tradingview.com/chart/ZdAlHYYW/?symbol=' +
-                '${item.ticker}',
+                'https://es.tradingview.com/chart/ZdAlHYYW/?symbol=${ticker}',
                 '_blank'
               )
             "
@@ -2837,44 +2806,46 @@ async function cargarListaSeguimiento() {
           <button
             class="star-btn"
             title="Eliminar"
-            onclick="
-              event.stopPropagation();
-              eliminarDeSeguimiento(
-                '${item.ticker}'
-              )
-            "
+            onclick="event.stopPropagation(); eliminarDeSeguimiento('${ticker}')"
           >
             🗑️
           </button>
-
         </td>
       `;
 
       tr.onclick = () =>
-        seleccionarActivoSeguimiento(
-          item.ticker,
-          tr
-        );
+        seleccionarActivoSeguimiento(ticker, tr);
 
-      filasPorTicker[item.ticker] =
-        tr;
+      filasPorTicker[ticker] = tr;
 
       tbody.appendChild(tr);
-    }
-  );
 
-  ultimasCotizacionesSeguimiento =
-    cotizaciones;
+    });
 
-  const tickerActivo =
-    activoSeguimientoSeleccionado ||
-    items[0].ticker;
+    ultimasCotizacionesSeguimiento = cotizaciones;
 
-  seleccionarActivoSeguimiento(
-    tickerActivo,
-    filasPorTicker[tickerActivo]
-  );
+    const tickerActivo =
+      activoSeguimientoSeleccionado || items[0].ticker;
+
+    seleccionarActivoSeguimiento(
+      tickerActivo,
+      filasPorTicker[tickerActivo]
+    );
+
+  } catch (error) {
+
+    console.error('Error cargando lista de seguimiento:', error);
+
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="6" style="text-align:center; color:var(--neg-red);">
+          Error al cargar la lista de seguimiento.
+        </td>
+      </tr>
+    `;
+  }
 }
+
 
 
 function seleccionarActivoSeguimiento(
