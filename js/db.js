@@ -2,11 +2,29 @@
 // ============================================================================
 // CONFIGURACIÓN DE SUPABASE
 // ============================================================================
+
+// Supabase de Dashboard_wall: posiciones, operaciones, watchlist, etc.
 const SUPABASE_URL = 'https://gfppjofgirohuwzxmayu.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_RX5g1hYs0cqL4eyUOTONeg_ZhZOFms_';
 
-// Inicializar el cliente global de Supabase
-const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const supabaseClient = supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+);
+
+// ============================================================================
+// CONEXIÓN A QUANT LAB: DATOS DE MERCADO
+// ============================================================================
+
+// Sustituye estos valores por los del proyecto QUANT LAB.
+// Supabase -> Project Settings -> API
+const QUANT_LAB_URL = 'TU_URL_DE_QUANT_LAB';
+const QUANT_LAB_KEY = 'TU_CLAVE_PUBLICABLE_DE_QUANT_LAB';
+
+const quantLabClient = supabase.createClient(
+    QUANT_LAB_URL,
+    QUANT_LAB_KEY
+);
 
 // ============================================================================
 // OBJETO DB: MÉTODOS CRUD
@@ -343,21 +361,29 @@ const DB = {
     // Datos procedentes de QUANT LAB
     // ------------------------------------------------------------------------
 
+    
     async getMarketScreener() {
         try {
-            const { data, error } = await supabaseClient
+            const { data, error } = await quantLabClient
                 .rpc('get_market_screener');
 
             if (error) throw error;
+
+            console.log(
+                'Scanner QUANT LAB:',
+                data?.length || 0,
+                'registros recibidos'
+            );
 
             return data || [];
 
         } catch (error) {
             console.error(
-                'Error al obtener el scanner de mercado:',
+                'Error al obtener el scanner de QUANT LAB:',
                 error.message
             );
             return [];
         }
     }
+
 };
