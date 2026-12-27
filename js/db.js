@@ -98,7 +98,7 @@ const DB = {
             console.error('Error al obtener las divergencias MACD:', error.message);
             return [];
         }
-    }
+    },
 
     // ------------------------------------------------------------------------
     // PESTAÑA 1 Y 2: LISTA DE SEGUIMIENTO
@@ -150,38 +150,7 @@ const DB = {
         }
     },
 
-        async updateWatchlistColor(ticker, color) {
-        try {
-            const coloresPermitidos = [
-                'red',
-                'orange',
-                'yellow',
-                'green',
-                null
-            ];
-
-            if (!coloresPermitidos.includes(color)) {
-                throw new Error('Color no válido');
-            }
-
-            const { error } = await supabaseClient
-                .from('watchlist')
-                .update({ color })
-                .eq('ticker', ticker.toUpperCase());
-
-            if (error) throw error;
-
-            return true;
-
-        } catch (error) {
-            console.error(
-                'Error al actualizar el color del seguimiento:',
-                error.message
-            );
-            return false;
-        }
-    },
-
+    
     async addToWatchlist(ticker) {
         try {
             const { data, error } = await supabaseClient
