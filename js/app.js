@@ -2701,12 +2701,28 @@ const COLORES_SEGUIMIENTO = {
 // Aplica el color a la celda del ticker
 function aplicarColorSeguimiento(celda, color) {
 
-  const fondo = COLORES_SEGUIMIENTO[color] ?? '';
+  const colores = {
+    red: '#8b3030',
+    orange: '#9a5a20',
+    yellow: '#8a761c',
+    green: '#286344'
+  };
 
-  celda.style.backgroundColor = fondo;
-  celda.style.color = color === 'yellow' ? '#fff' : '#fff';
+  const fondo = colores[color] || '';
+
+  celda.style.setProperty(
+    'background-color',
+    fondo,
+    'important'
+  );
+
+  celda.style.setProperty(
+    'color',
+    '#ffffff',
+    'important'
+  );
+
   celda.style.cursor = 'pointer';
-
 }
 
 
