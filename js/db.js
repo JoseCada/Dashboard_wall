@@ -150,6 +150,25 @@ const DB = {
         }
     },
 
+        // Actualizar color de prioridad en la lista de seguimiento
+    async updateWatchlistColor(ticker, color) {
+        try {
+            const { error } = await supabaseClient
+                .from('watchlist')
+                .update({ color: color })
+                .eq('ticker', ticker.toUpperCase());
+
+            if (error) throw error;
+
+            console.log('Color guardado:', ticker, color);
+
+            return true;
+
+        } catch (error) {
+            console.error('Error al actualizar el color:', error);
+            return false;
+        }
+    },
     
     async addToWatchlist(ticker) {
         try {
