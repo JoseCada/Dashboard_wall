@@ -1,0 +1,107 @@
+
+<div class="divi-container">
+
+    <div class="divi-header">
+        <div>
+            <h2>💰 Estrategia de Dividendos</h2>
+            <p>Seguimiento de oportunidades, alertas de precios y próximos dividendos.</p>
+        </div>
+    </div>
+
+    <!-- LISTA DE SEGUIMIENTO -->
+    <section class="divi-section">
+        <div class="divi-section-header">
+            <h3>📋 Lista de seguimiento</h3>
+            <button class="divi-btn-primary" id="divi-btn-anadir">
+                + Añadir activo
+            </button>
+        </div>
+
+        <div id="divi-formulario" class="divi-formulario" hidden>
+            <div class="divi-form-group">
+                <label for="divi-ticker">Ticker</label>
+                <input type="text" id="divi-ticker" placeholder="Ej. AAPL">
+            </div>
+
+            <div class="divi-form-group">
+                <label for="divi-exchange">Mercado</label>
+                <select id="divi-exchange">
+                    <option value="NASDAQ">NASDAQ</option>
+                    <option value="NYSE">NYSE</option>
+                </select>
+            </div>
+
+            <div class="divi-form-group">
+                <label for="divi-target">Precio objetivo ($)</label>
+                <input type="number" id="divi-target" min="0.01" step="0.01" placeholder="Ej. 180">
+            </div>
+
+            <div class="divi-form-actions">
+                <button class="divi-btn-primary" id="divi-btn-guardar">Guardar</button>
+                <button class="divi-btn-secondary" id="divi-btn-cancelar">Cancelar</button>
+            </div>
+            <div id="divi-form-mensaje"></div>
+        </div>
+
+        <div class="divi-table-wrapper">
+            <table class="divi-table">
+                <thead>
+                    <tr>
+                        <th>Activo</th>
+                        <th>Precio actual</th>
+                        <th>Precio objetivo</th>
+                        <th>Dividendo anual</th>
+                        <th>Última actualización</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="divi-lista-activos">
+                    <tr>
+                        <td colspan="6">Cargando lista de seguimiento...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- AVISOS DE PRECIOS -->
+    <section class="divi-section">
+        <div class="divi-section-header">
+            <h3>🔔 Avisos de precios</h3>
+        </div>
+
+        <p class="divi-description">
+            Notificaciones cuando el precio de cierre anterior alcance o
+            quede por debajo de tu precio objetivo.
+        </p>
+
+        <div id="divi-lista-avisos">
+            <p>Cargando avisos...</p>
+        </div>
+    </section>
+
+    <!-- CALENDARIO DE DIVIDENDOS -->
+    <section class="divi-section">
+        <div class="divi-section-header">
+            <h3>📅 Calendario de dividendos</h3>
+        </div>
+
+        <div class="divi-calendar-controls">
+            <button id="divi-mes-anterior" class="divi-btn-secondary">‹</button>
+            <h4 id="divi-mes-actual">Próximos eventos</h4>
+            <button id="divi-mes-siguiente" class="divi-btn-secondary">›</button>
+        </div>
+
+        <div id="divi-calendario">
+            <p>Cargando calendario...</p>
+        </div>
+
+        <div class="divi-upcoming">
+            <h4>Próximos eventos</h4>
+            <div id="divi-proximos-eventos">
+                <p>Cargando próximos eventos...</p>
+            </div>
+        </div>
+    </section>
+
+</div>
