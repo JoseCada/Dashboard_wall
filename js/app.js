@@ -1311,10 +1311,58 @@ function cambiarPestana(
   ) {
 
     cargarPestanaPatrimonio();
-    }
+    }  else if (
+    tabId === 'tab-dividendos'
+  ) {
+
+    cargarPestanaDividendos();
+
+  }
     
 }
 
+async function cargarPestanaDividendos() {
+
+  const contenedor = document.getElementById('tab-dividendos');
+
+  if (!contenedor) {
+    console.error('No existe el contenedor tab-dividendos');
+    return;
+  }
+
+  // Evitar cargar el HTML repetidamente.
+  if (contenedor.dataset.cargado === 'true') {
+    return;
+  }
+
+  try {
+
+    const respuesta = await fetch('tabs/tab-dividendos.html');
+
+    if (!respuesta.ok) {
+      throw new Error(
+        `Error HTTP ${respuesta.status} al cargar Dividendos`
+      );
+    }
+
+    contenedor.innerHTML = await respuesta.text();
+
+    contenedor.dataset.cargado = 'true';
+
+  } catch (error) {
+
+    console.error('Error al cargar pestaña Dividendos:', error);
+
+    contenedor.innerHTML = `
+      <div class="divi-container">
+        <p>No se pudo cargar la pestaña Dividendos.</p>
+        <p>${error.message}</p>
+      </div>
+    `;
+
+  }
+
+}
 
 function recalcularRisk() {
 
