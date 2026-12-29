@@ -1337,7 +1337,7 @@ async function cargarPestanaDividendos() {
 
   try {
 
-    const respuesta = await fetch('tabs/tab-dividendos.html');
+    const respuesta = await fetch('tabs/tab7.html');
 
     if (!respuesta.ok) {
       throw new Error(
