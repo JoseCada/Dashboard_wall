@@ -1347,6 +1347,35 @@ async function cargarPestanaDividendos() {
 
     contenedor.innerHTML = await respuesta.text();
 
+    // Mostrar formulario para añadir un activo
+    const btnAnadir = document.getElementById('divi-btn-anadir');
+    const btnCancelar = document.getElementById('divi-btn-cancelar');
+    const formulario = document.getElementById('divi-formulario');
+
+    if (btnAnadir && formulario) {
+
+        btnAnadir.addEventListener('click', () => {
+
+            formulario.hidden = false;
+
+            document.getElementById('divi-ticker').focus();
+
+        });
+
+    }
+
+    if (btnCancelar && formulario) {
+
+        btnCancelar.addEventListener('click', () => {
+
+            formulario.hidden = true;
+
+            document.getElementById('divi-form-mensaje').textContent = '';
+
+        });
+
+    }
+
     contenedor.dataset.cargado = 'true';
 
     inicializarDividendos();
