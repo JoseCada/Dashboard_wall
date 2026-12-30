@@ -598,7 +598,33 @@ body {
         box-sizing: border-box;
     }
 }
+/* Eventos del calendario de dividendos */
+.divi-cal-evento {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 3px 4px;
+    margin-top: 3px;
+    border-radius: 4px;
+    font-size: 10px;
+    overflow-wrap: anywhere;
+}
 
+.divi-cal-evento.ex-dividendo {
+    background: rgba(41, 98, 255, 0.18);
+    border-left: 3px solid #2962ff;
+    color: #8eafff;
+}
+
+.divi-cal-evento.pago-dividendo {
+    background: rgba(8, 153, 129, 0.18);
+    border-left: 3px solid #089981;
+    color: #45c9aa;
+}
+
+.divi-cal-evento small {
+    font-size: 9px;
+}
 
 /* ============================================================
    OPERATIVA INTRADÍA — estilos aislados para la pestaña 5

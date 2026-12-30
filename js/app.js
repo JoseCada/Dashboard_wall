@@ -1478,9 +1478,9 @@ async function cargarCalendarioDividendos() {
         const { data, error } = await supabaseClient
             .from('dividend_events')
             .select('ticker, ex_dividend_date, pay_date, cash_amount, currency')
-            .gte('ex_dividend_date', fechaInicio)
-            .lte('ex_dividend_date', fechaFin)
-            .order('ex_dividend_date');
+            .or(
+                `and(ex_dividend_date.gte.${fechaInicio},ex_dividend_date.lte.${fechaFin}),and(pay_date.gte.${fechaInicio},pay_date.lte.${fechaFin})`
+            );
 
         if (error) throw error;
 
