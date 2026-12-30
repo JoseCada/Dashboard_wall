@@ -1511,6 +1511,7 @@ async function guardarActivoDividendos() {
    CARGAR LISTA DE SEGUIMIENTO
    ========================================================= */
 
+
 async function cargarListaDividendos() {
 
     const tbody = document.getElementById('divi-lista-activos');
@@ -1525,6 +1526,7 @@ async function cargarListaDividendos() {
 
         const user = await obtenerUsuarioDividendos();
 
+        // Obtener activos de seguimiento
         const { data, error } = await supabaseClient
             .from('dividend_watchlist')
             .select(`
@@ -1555,6 +1557,63 @@ async function cargarListaDividendos() {
             return;
         }
 
+        // Calcular el intervalo de los últimos 12 meses
+        const hoy = new Date();
+
+        const fechaFin = [
+            hoy.getFullYear(),
+            String(hoy.getMonth() + 1).padStart(2, '0'),
+            String(hoy.getDate()).padStart(2, '0')
+        ].join('-');
+
+        const inicio = new Date(hoy);
+        inicio.setFullYear(inicio.getFullYear() - 1);
+
+        const fechaInicio = [
+            inicio.getFullYear(),
+            String(inicio.getMonth() + 1).padStart(2, '0'),
+            String(inicio.getDate()).padStart(2, '0')
+        ].join('-');
+
+        // Consultar dividendos de los activos
+        const tickers = data.map(a => a.ticker);
+
+        const { data: eventos, error: errorEventos } =
+            await supabaseClient
+                .from('dividend_events')
+                .select('ticker, cash_amount, currency, ex_dividend_date')
+                .in('ticker', tickers)
+                .gte('ex_dividend_date', fechaInicio)
+                .lte('ex_dividend_date', fechaFin);
+
+        if (errorEventos) {
+            console.error('Error consultando dividendos:', errorEventos);
+        }
+
+        // Sumar importes por ticker y moneda
+        const dividendosAnuales = {};
+
+        (eventos || []).forEach(evento => {
+
+            if (evento.cash_amount === null) return;
+
+            const ticker = evento.ticker;
+            const moneda = evento.currency || 'USD';
+
+            if (!dividendosAnuales[ticker]) {
+                dividendosAnuales[ticker] = {};
+            }
+
+            if (!dividendosAnuales[ticker][moneda]) {
+                dividendosAnuales[ticker][moneda] = 0;
+            }
+
+            dividendosAnuales[ticker][moneda] +=
+                Number(evento.cash_amount);
+
+        });
+
+        // Mostrar activos
         data.forEach(activo => {
 
             const fila = document.createElement('tr');
@@ -1569,6 +1628,39 @@ async function cargarListaDividendos() {
                 ? new Date(activo.price_updated_at).toLocaleString('es-ES')
                 : 'Pendiente';
 
+            const importes = dividendosAnuales[activo.ticker];
+
+            let dividendo = 'Pendiente';
+
+            if (importes) {
+
+                const monedas = Object.keys(importes);
+
+                if (monedas.length === 1) {
+
+                    const moneda = monedas[0];
+
+                    const simbolo = moneda === 'USD'
+                        ? '$'
+                        : moneda;
+
+                    dividendo =
+                        importes[moneda].toFixed(2) + ' ' + simbolo;
+
+                } else if (monedas.length > 1) {
+
+                    dividendo = monedas.map(moneda =>
+                        importes[moneda].toFixed(2) + ' ' + moneda
+                    ).join(' / ');
+
+                }
+
+            } else if (errorEventos) {
+
+                dividendo = 'Error de consulta';
+
+            }
+
             fila.innerHTML = `
                 <td>
                     <strong>${escaparTextoDividendos(activo.ticker)}</strong>
@@ -1578,7 +1670,7 @@ async function cargarListaDividendos() {
                 </td>
                 <td>${precio}</td>
                 <td>${objetivo}</td>
-                <td>Pendiente</td>
+                <td>${dividendo}</td>
                 <td>${actualizacion}</td>
                 <td>
                     <button
@@ -1593,10 +1685,13 @@ async function cargarListaDividendos() {
 
         });
 
+        // Eventos de eliminación
         tbody.querySelectorAll('[data-eliminar]').forEach(btn => {
 
             btn.addEventListener('click', () => {
-                eliminarActivoDividendos(Number(btn.dataset.eliminar));
+                eliminarActivoDividendos(
+                    Number(btn.dataset.eliminar)
+                );
             });
 
         });
@@ -1607,12 +1702,17 @@ async function cargarListaDividendos() {
 
         tbody.innerHTML = `
             <tr>
-                <td colspan="6">Error al cargar los activos: ${escaparTextoDividendos(error.message)}</td>
+                <td colspan="6">
+                    Error al cargar los activos:
+                    ${escaparTextoDividendos(error.message)}
+                </td>
             </tr>
         `;
 
     }
+
 }
+
 
 
 /* =========================================================
