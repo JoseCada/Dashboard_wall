@@ -1977,6 +1977,7 @@ async function eliminarActivoDividendos(id) {
    CARGAR AVISOS
    ========================================================= */
 
+
 async function cargarAvisosDividendos() {
 
     const contenedor = document.getElementById('divi-lista-avisos');
@@ -1987,7 +1988,8 @@ async function cargarAvisosDividendos() {
 
         const user = await obtenerUsuarioDividendos();
 
-        const { data, error } = await supabaseClient
+        // 1. Obtener avisos de precios.
+        const { data: avisosPrecios, error: errorPrecios } = await supabaseClient
             .from('dividend_notifications')
             .select(`
                 id,
@@ -2001,22 +2003,51 @@ async function cargarAvisosDividendos() {
             .order('created_at', { ascending: false })
             .limit(30);
 
-        if (error) throw error;
+        if (errorPrecios) throw errorPrecios;
+
+        // 2. Obtener avisos de eventos de dividendos.
+        const { data: avisosEventos, error: errorEventos } = await supabaseClient
+            .from('dividend_event_notifications')
+            .select(`
+                id,
+                ticker,
+                event_type,
+                event_date,
+                cash_amount,
+                currency,
+                created_at
+            `)
+            .eq('user_id', user.id)
+            .order('created_at', { ascending: false })
+            .limit(30);
+
+        if (errorEventos) throw errorEventos;
 
         contenedor.innerHTML = '';
 
-        if (!data || data.length === 0) {
-            contenedor.textContent = 'Todavía no hay avisos de precios.';
+        const precios = (avisosPrecios || []).map(aviso => ({
+            ...aviso,
+            categoria: 'precio'
+        }));
+
+        const eventos = (avisosEventos || []).map(aviso => ({
+            ...aviso,
+            categoria: 'evento'
+        }));
+
+        // Unificar y ordenar cronológicamente.
+        const avisos = [...precios, ...eventos].sort(
+            (a, b) => new Date(b.created_at) - new Date(a.created_at)
+        );
+
+        if (avisos.length === 0) {
+            contenedor.textContent = 'Todavía no hay avisos.';
             return;
         }
 
-        data.forEach(aviso => {
+        avisos.forEach(aviso => {
 
             const elemento = document.createElement('div');
-
-            const tipo = aviso.notification_type === 'target_reached'
-                ? 'Ha alcanzado el precio objetivo'
-                : 'Ha caído por debajo del precio objetivo';
 
             elemento.style.cssText = `
                 padding: 12px;
@@ -2026,18 +2057,56 @@ async function cargarAvisosDividendos() {
                 background: #191d28;
             `;
 
-            elemento.innerHTML = `
-                <strong>${escaparTextoDividendos(aviso.ticker)}</strong>
-                — ${tipo}
-                <div style="margin-top:6px;color:#aeb2c0;">
-                    Precio: ${Number(aviso.detected_price).toFixed(2)} $
-                    | Objetivo: ${Number(aviso.target_price).toFixed(2)} $
-                </div>
-                <small style="color:#858995;">
-                    ${new Date(aviso.created_at).toLocaleString('es-ES')}
-                </small>
-            `;
+            let contenido = '';
 
+            if (aviso.categoria === 'precio') {
+
+                const tipo = aviso.notification_type === 'target_reached'
+                    ? 'Ha alcanzado el precio objetivo'
+                    : 'Ha caído por debajo del precio objetivo';
+
+                contenido = `
+                    <strong>${escaparTextoDividendos(aviso.ticker)}</strong>
+                    — ${tipo}
+                    <div style="margin-top:6px;color:#aeb2c0;">
+                        Precio: ${Number(aviso.detected_price).toFixed(2)} $
+                        | Objetivo: ${Number(aviso.target_price).toFixed(2)} $
+                    </div>
+                    <small style="color:#858995;">
+                        Aviso creado: ${new Date(aviso.created_at).toLocaleString('es-ES')}
+                    </small>
+                `;
+
+            } else {
+
+                const esEx = aviso.event_type === 'ex_dividend';
+
+                const tipo = esEx
+                    ? 'Próximo ex-dividendo'
+                    : 'Próximo pago de dividendo';
+
+                const fecha = new Date(aviso.event_date + 'T00:00:00')
+                    .toLocaleDateString('es-ES');
+
+                const importe = aviso.cash_amount !== null
+                    ? `${Number(aviso.cash_amount).toFixed(2)} ${escaparTextoDividendos(aviso.currency || 'USD')}`
+                    : 'Importe no disponible';
+
+                contenido = `
+                    <strong>${escaparTextoDividendos(aviso.ticker)}</strong>
+                    — ${tipo}
+                    <div style="margin-top:6px;color:#aeb2c0;">
+                        Fecha: ${fecha}
+                        | Importe por acción: ${importe}
+                    </div>
+                    <small style="color:#858995;">
+                        Aviso creado: ${new Date(aviso.created_at).toLocaleString('es-ES')}
+                    </small>
+                `;
+
+            }
+
+            elemento.innerHTML = contenido;
             contenedor.appendChild(elemento);
 
         });
@@ -2049,6 +2118,7 @@ async function cargarAvisosDividendos() {
 
     }
 }
+
 
 
 /* =========================================================
