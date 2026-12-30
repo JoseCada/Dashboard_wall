@@ -1508,18 +1508,23 @@ async function cargarCalendarioDividendos() {
             ].join('-');
 
             const eventosDia = eventos.filter(
-                e => e.ex_dividend_date === fecha
+                e => e.ex_dividend_date === fecha || e.pay_date === fecha
             );
 
             html += `
                 <div class="divi-cal-celda">
                     <strong>${dia}</strong>
-                    ${eventosDia.map(e => `
-                        <div class="divi-cal-evento"
-                             title="${e.ticker}: ${e.cash_amount ?? 'N/D'} ${e.currency}">
-                            ${e.ticker}
-                        </div>
-                    `).join('')}
+                    ${eventosDia.map(e => {
+                        const esExDividend = e.ex_dividend_date === fecha;
+
+                        return `
+                            <div class="divi-cal-evento ${esExDividend ? 'ex-dividendo' : 'pago-dividendo'}"
+                                title="${e.ticker} - ${esExDividend ? 'Ex-dividendo' : 'Pago'}: ${e.cash_amount ?? 'N/D'} ${e.currency}">
+                                ${e.ticker} ${esExDividend ? 'EX' : 'PAGO'}
+                                <small>${e.cash_amount != null ? Number(e.cash_amount).toFixed(2) + ' $' : 'N/D'}</small>
+                            </div>
+                        `;
+                    }).join('')}
                 </div>
             `;
         }
