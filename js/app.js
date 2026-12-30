@@ -1401,7 +1401,191 @@ async function inicializarDividendos() {
 
     await cargarListaDividendos();
     await cargarAvisosDividendos();
+
+    // Inicializar calendario de dividendos
+    const btnMesAnterior = document.getElementById('divi-mes-anterior');
+    const btnMesSiguiente = document.getElementById('divi-mes-siguiente');
+
+    if (btnMesAnterior && !btnMesAnterior.dataset.inicializado) {
+        btnMesAnterior.dataset.inicializado = 'true';
+
+        btnMesAnterior.addEventListener('click', () => {
+            cambiarMesDividendos(-1);
+        });
+    }
+
+    if (btnMesSiguiente && !btnMesSiguiente.dataset.inicializado) {
+        btnMesSiguiente.dataset.inicializado = 'true';
+
+        btnMesSiguiente.addEventListener('click', () => {
+            cambiarMesDividendos(1);
+        });
+    }
+
+    await cargarCalendarioDividendos();
 }
+
+
+// ============================================================
+// CALENDARIO DE DIVIDENDOS
+// ============================================================
+
+let fechaCalendarioDividendos = new Date();
+fechaCalendarioDividendos.setDate(1);
+
+function cambiarMesDividendos(desplazamiento) {
+    fechaCalendarioDividendos.setMonth(
+        fechaCalendarioDividendos.getMonth() + desplazamiento
+    );
+
+    cargarCalendarioDividendos();
+}
+
+async function cargarCalendarioDividendos() {
+    const calendario = document.getElementById('divi-calendario');
+    const titulo = document.getElementById('divi-mes-actual');
+    const proximos = document.getElementById('divi-proximos-eventos');
+
+    if (!calendario || !titulo || !proximos) return;
+
+    const año = fechaCalendarioDividendos.getFullYear();
+    const mes = fechaCalendarioDividendos.getMonth();
+
+    const primerDia = new Date(año, mes, 1);
+    const ultimoDia = new Date(año, mes + 1, 0);
+
+    const fechaInicio = [
+        año,
+        String(mes + 1).padStart(2, '0'),
+        '01'
+    ].join('-');
+
+    const fechaFin = [
+        año,
+        String(mes + 1).padStart(2, '0'),
+        String(ultimoDia.getDate()).padStart(2, '0')
+    ].join('-');
+
+    titulo.textContent = primerDia.toLocaleDateString('es-ES', {
+        month: 'long',
+        year: 'numeric'
+    });
+
+    calendario.innerHTML = 'Cargando calendario...';
+    proximos.innerHTML = 'Cargando próximos eventos...';
+
+    try {
+        const { data, error } = await supabaseClient
+            .from('dividend_events')
+            .select('ticker, ex_dividend_date, pay_date, cash_amount, currency')
+            .gte('ex_dividend_date', fechaInicio)
+            .lte('ex_dividend_date', fechaFin)
+            .order('ex_dividend_date');
+
+        if (error) throw error;
+
+        const eventos = data || [];
+
+        const diasSemana = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+
+        let html = '<div class="divi-cal-grid">';
+
+        diasSemana.forEach(dia => {
+            html += `<div class="divi-cal-dia-nombre">${dia}</div>`;
+        });
+
+        const desplazamiento = (primerDia.getDay() + 6) % 7;
+
+        for (let i = 0; i < desplazamiento; i++) {
+            html += '<div class="divi-cal-celda vacia"></div>';
+        }
+
+        for (let dia = 1; dia <= ultimoDia.getDate(); dia++) {
+            const fecha = [
+                año,
+                String(mes + 1).padStart(2, '0'),
+                String(dia).padStart(2, '0')
+            ].join('-');
+
+            const eventosDia = eventos.filter(
+                e => e.ex_dividend_date === fecha
+            );
+
+            html += `
+                <div class="divi-cal-celda">
+                    <strong>${dia}</strong>
+                    ${eventosDia.map(e => `
+                        <div class="divi-cal-evento"
+                             title="${e.ticker}: ${e.cash_amount ?? 'N/D'} ${e.currency}">
+                            ${e.ticker}
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        html += '</div>';
+
+        calendario.innerHTML = html;
+
+        // Próximos eventos: ex-dividendos y pagos
+        const hoy = new Date();
+        hoy.setHours(0, 0, 0, 0);
+
+        const { data: proximosData, error: errorProximos } =
+            await supabaseClient
+                .from('dividend_events')
+                .select('ticker, ex_dividend_date, pay_date, cash_amount, currency')
+                .or(`ex_dividend_date.gte.${hoy.toISOString().slice(0, 10)},pay_date.gte.${hoy.toISOString().slice(0, 10)}`)
+                .order('ex_dividend_date')
+                .limit(30);
+
+        if (errorProximos) throw errorProximos;
+
+        const lista = [];
+
+        (proximosData || []).forEach(e => {
+            if (e.ex_dividend_date >= hoy.toISOString().slice(0, 10)) {
+                lista.push({
+                    ticker: e.ticker,
+                    fecha: e.ex_dividend_date,
+                    tipo: 'Ex-dividendo',
+                    importe: e.cash_amount,
+                    moneda: e.currency
+                });
+            }
+
+            if (e.pay_date && e.pay_date >= hoy.toISOString().slice(0, 10)) {
+                lista.push({
+                    ticker: e.ticker,
+                    fecha: e.pay_date,
+                    tipo: 'Pago',
+                    importe: e.cash_amount,
+                    moneda: e.currency
+                });
+            }
+        });
+
+        lista.sort((a, b) => a.fecha.localeCompare(b.fecha));
+
+        proximos.innerHTML = lista.length
+            ? lista.map(e => `
+                <div class="divi-proximo-evento">
+                    <strong>${e.ticker}</strong>
+                    <span>${e.tipo}</span>
+                    <span>${new Date(e.fecha + 'T12:00:00').toLocaleDateString('es-ES')}</span>
+                    <span>${e.importe != null ? Number(e.importe).toFixed(2) + ' ' + e.moneda : 'Importe pendiente'}</span>
+                </div>
+            `).join('')
+            : 'No hay próximos eventos anunciados.';
+
+    } catch (error) {
+        console.error('Error calendario dividendos:', error);
+        calendario.innerHTML = 'Error al cargar el calendario.';
+        proximos.innerHTML = 'Error al cargar próximos eventos.';
+    }
+}
+
 
 
 /* =========================================================
