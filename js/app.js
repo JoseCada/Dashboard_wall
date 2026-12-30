@@ -1406,9 +1406,22 @@ async function inicializarDividendos() {
     }
 
     // Evitar registrar los eventos más de una vez.
-    if (btnAnadir.dataset.inicializado === 'true') return;
+    // Evitar registrar los eventos más de una vez.
+    if (btnAnadir.dataset.inicializado !== 'true') {
 
-    btnAnadir.dataset.inicializado = 'true';
+        btnAnadir.dataset.inicializado = 'true';
+
+        btnAnadir.addEventListener('click', () => {
+            formulario.hidden = !formulario.hidden;
+        });
+
+        btnCancelar.addEventListener('click', () => {
+            formulario.hidden = true;
+            document.getElementById('divi-form-mensaje').textContent = '';
+        });
+
+        btnGuardar.addEventListener('click', guardarActivoDividendos);
+    }
 
     btnAnadir.addEventListener('click', () => {
         formulario.hidden = !formulario.hidden;
