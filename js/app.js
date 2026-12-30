@@ -1378,6 +1378,28 @@ async function inicializarDividendos() {
     const btnCancelar = document.getElementById('divi-btn-cancelar');
     const formulario = document.getElementById('divi-formulario');
 
+    const btnToggleCalendario = document.getElementById(
+        'divi-toggle-calendario'
+    );
+
+    const wrapperCalendario = document.getElementById(
+        'divi-calendario-wrapper'
+    );
+
+    if (btnToggleCalendario && wrapperCalendario &&
+        !btnToggleCalendario.dataset.inicializado) {
+
+        btnToggleCalendario.dataset.inicializado = 'true';
+
+        btnToggleCalendario.addEventListener('click', () => {
+            const contraido = wrapperCalendario.classList.toggle('contraido');
+
+            btnToggleCalendario.textContent = contraido
+                ? '⌄ Desplegar calendario'
+                : '⌃ Contraer calendario';
+        });
+    }
+
     if (!btnAnadir || !btnGuardar || !btnCancelar || !formulario) {
         console.error('No se encuentran los elementos de Dividendos.');
         return;

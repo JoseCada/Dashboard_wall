@@ -92,9 +92,22 @@
             <button id="divi-mes-siguiente" class="divi-btn-secondary">›</button>
         </div>
 
-        <div id="divi-calendario">
-            <p>Cargando calendario...</p>
-        </div>
+        <div class="divi-cal-header">
+    <h3>Calendario mensual</h3>
+
+    <button
+        type="button"
+        id="divi-toggle-calendario"
+        class="divi-toggle-cal">
+        ⌄ Contraer calendario
+    </button>
+</div>
+
+<div id="divi-calendario-wrapper">
+    <div id="divi-calendario"></div>
+</div>
+
+<div id="divi-detalle-evento" class="divi-detalle-evento" hidden></div>
 
         <div class="divi-upcoming">
             <h4>Próximos eventos</h4>
