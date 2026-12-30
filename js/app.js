@@ -1349,6 +1349,8 @@ async function cargarPestanaDividendos() {
 
     contenedor.dataset.cargado = 'true';
 
+    inicializarDividendos();
+
   } catch (error) {
 
     console.error('Error al cargar pestaña Dividendos:', error);
@@ -1363,6 +1365,384 @@ async function cargarPestanaDividendos() {
   }
 
 }
+
+
+/* =========================================================
+   ESTRATEGIA DE DIVIDENDOS - LISTA DE SEGUIMIENTO
+   ========================================================= */
+
+async function inicializarDividendos() {
+
+    const btnAnadir = document.getElementById('divi-btn-anadir');
+    const btnGuardar = document.getElementById('divi-btn-guardar');
+    const btnCancelar = document.getElementById('divi-btn-cancelar');
+    const formulario = document.getElementById('divi-formulario');
+
+    if (!btnAnadir || !btnGuardar || !btnCancelar || !formulario) {
+        console.error('No se encuentran los elementos de Dividendos.');
+        return;
+    }
+
+    // Evitar registrar los eventos más de una vez.
+    if (btnAnadir.dataset.inicializado === 'true') return;
+
+    btnAnadir.dataset.inicializado = 'true';
+
+    btnAnadir.addEventListener('click', () => {
+        formulario.hidden = !formulario.hidden;
+    });
+
+    btnCancelar.addEventListener('click', () => {
+        formulario.hidden = true;
+        document.getElementById('divi-form-mensaje').textContent = '';
+    });
+
+    btnGuardar.addEventListener('click', guardarActivoDividendos);
+
+    await cargarListaDividendos();
+    await cargarAvisosDividendos();
+}
+
+
+/* =========================================================
+   OBTENER USUARIO AUTENTICADO
+   ========================================================= */
+
+async function obtenerUsuarioDividendos() {
+
+    const { data, error } = await supabaseClient.auth.getUser();
+
+    if (error) throw error;
+
+    if (!data.user) {
+        throw new Error('No hay una sesión de usuario activa.');
+    }
+
+    return data.user;
+}
+
+
+/* =========================================================
+   GUARDAR ACTIVO
+   ========================================================= */
+
+async function guardarActivoDividendos() {
+
+    const btn = document.getElementById('divi-btn-guardar');
+    const mensaje = document.getElementById('divi-form-mensaje');
+
+    const ticker = document
+        .getElementById('divi-ticker')
+        .value.trim()
+        .toUpperCase();
+
+    const exchange = document
+        .getElementById('divi-exchange')
+        .value;
+
+    const targetPrice = Number(
+        document.getElementById('divi-target').value
+    );
+
+    mensaje.textContent = '';
+
+    if (!/^[A-Z0-9.-]{1,15}$/.test(ticker)) {
+        mensaje.textContent = 'Introduce un ticker válido.';
+        return;
+    }
+
+    if (!['NASDAQ', 'NYSE'].includes(exchange)) {
+        mensaje.textContent = 'Mercado no válido.';
+        return;
+    }
+
+    if (!Number.isFinite(targetPrice) || targetPrice <= 0) {
+        mensaje.textContent = 'Introduce un precio objetivo válido.';
+        return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Guardando...';
+
+    try {
+
+        const user = await obtenerUsuarioDividendos();
+
+        const { error } = await supabaseClient
+            .from('dividend_watchlist')
+            .insert({
+                user_id: user.id,
+                ticker: ticker,
+                exchange: exchange,
+                target_price: targetPrice,
+                active: true
+            });
+
+        if (error) throw error;
+
+        document.getElementById('divi-ticker').value = '';
+        document.getElementById('divi-target').value = '';
+        document.getElementById('divi-formulario').hidden = true;
+
+        mensaje.textContent = '';
+
+        await cargarListaDividendos();
+
+    } catch (error) {
+
+        console.error('Error guardando activo:', error);
+
+        if (error.code === '23505') {
+            mensaje.textContent = 'Este ticker ya está en tu lista.';
+        } else {
+            mensaje.textContent = error.message || 'No se pudo guardar el activo.';
+        }
+
+    } finally {
+
+        btn.disabled = false;
+        btn.textContent = 'Guardar';
+
+    }
+}
+
+
+/* =========================================================
+   CARGAR LISTA DE SEGUIMIENTO
+   ========================================================= */
+
+async function cargarListaDividendos() {
+
+    const tbody = document.getElementById('divi-lista-activos');
+
+    if (!tbody) return;
+
+    tbody.innerHTML = `
+        <tr><td colspan="6">Cargando activos...</td></tr>
+    `;
+
+    try {
+
+        const user = await obtenerUsuarioDividendos();
+
+        const { data, error } = await supabaseClient
+            .from('dividend_watchlist')
+            .select(`
+                id,
+                ticker,
+                exchange,
+                target_price,
+                current_price,
+                price_updated_at,
+                active
+            `)
+            .eq('user_id', user.id)
+            .eq('active', true)
+            .order('created_at', { ascending: false });
+
+        if (error) throw error;
+
+        tbody.innerHTML = '';
+
+        if (!data || data.length === 0) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="6">
+                        Todavía no tienes activos en seguimiento.
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+
+        data.forEach(activo => {
+
+            const fila = document.createElement('tr');
+
+            const precio = activo.current_price !== null
+                ? Number(activo.current_price).toFixed(2) + ' $'
+                : 'Pendiente';
+
+            const objetivo = Number(activo.target_price).toFixed(2) + ' $';
+
+            const actualizacion = activo.price_updated_at
+                ? new Date(activo.price_updated_at).toLocaleString('es-ES')
+                : 'Pendiente';
+
+            fila.innerHTML = `
+                <td>
+                    <strong>${escaparTextoDividendos(activo.ticker)}</strong>
+                    <small style="display:block;color:#888;">
+                        ${escaparTextoDividendos(activo.exchange)}
+                    </small>
+                </td>
+                <td>${precio}</td>
+                <td>${objetivo}</td>
+                <td>Pendiente</td>
+                <td>${actualizacion}</td>
+                <td>
+                    <button
+                        class="divi-btn-secondary"
+                        data-eliminar="${Number(activo.id)}">
+                        Eliminar
+                    </button>
+                </td>
+            `;
+
+            tbody.appendChild(fila);
+
+        });
+
+        tbody.querySelectorAll('[data-eliminar]').forEach(btn => {
+
+            btn.addEventListener('click', () => {
+                eliminarActivoDividendos(Number(btn.dataset.eliminar));
+            });
+
+        });
+
+    } catch (error) {
+
+        console.error('Error cargando lista de dividendos:', error);
+
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="6">Error al cargar los activos: ${escaparTextoDividendos(error.message)}</td>
+            </tr>
+        `;
+
+    }
+}
+
+
+/* =========================================================
+   ELIMINAR ACTIVO
+   ========================================================= */
+
+async function eliminarActivoDividendos(id) {
+
+    if (!confirm('¿Quieres eliminar este activo de la lista de dividendos?')) {
+        return;
+    }
+
+    try {
+
+        const user = await obtenerUsuarioDividendos();
+
+        const { error } = await supabaseClient
+            .from('dividend_watchlist')
+            .delete()
+            .eq('id', id)
+            .eq('user_id', user.id);
+
+        if (error) throw error;
+
+        await cargarListaDividendos();
+        await cargarAvisosDividendos();
+
+    } catch (error) {
+
+        console.error('Error eliminando activo:', error);
+        alert('No se pudo eliminar el activo: ' + error.message);
+
+    }
+}
+
+
+/* =========================================================
+   CARGAR AVISOS
+   ========================================================= */
+
+async function cargarAvisosDividendos() {
+
+    const contenedor = document.getElementById('divi-lista-avisos');
+
+    if (!contenedor) return;
+
+    try {
+
+        const user = await obtenerUsuarioDividendos();
+
+        const { data, error } = await supabaseClient
+            .from('dividend_notifications')
+            .select(`
+                id,
+                ticker,
+                notification_type,
+                detected_price,
+                target_price,
+                created_at
+            `)
+            .eq('user_id', user.id)
+            .order('created_at', { ascending: false })
+            .limit(30);
+
+        if (error) throw error;
+
+        contenedor.innerHTML = '';
+
+        if (!data || data.length === 0) {
+            contenedor.textContent = 'Todavía no hay avisos de precios.';
+            return;
+        }
+
+        data.forEach(aviso => {
+
+            const elemento = document.createElement('div');
+
+            const tipo = aviso.notification_type === 'target_reached'
+                ? 'Ha alcanzado el precio objetivo'
+                : 'Ha caído por debajo del precio objetivo';
+
+            elemento.style.cssText = `
+                padding: 12px;
+                margin-bottom: 8px;
+                border: 1px solid var(--border-color);
+                border-radius: 6px;
+                background: #191d28;
+            `;
+
+            elemento.innerHTML = `
+                <strong>${escaparTextoDividendos(aviso.ticker)}</strong>
+                — ${tipo}
+                <div style="margin-top:6px;color:#aeb2c0;">
+                    Precio: ${Number(aviso.detected_price).toFixed(2)} $
+                    | Objetivo: ${Number(aviso.target_price).toFixed(2)} $
+                </div>
+                <small style="color:#858995;">
+                    ${new Date(aviso.created_at).toLocaleString('es-ES')}
+                </small>
+            `;
+
+            contenedor.appendChild(elemento);
+
+        });
+
+    } catch (error) {
+
+        console.error('Error cargando avisos:', error);
+        contenedor.textContent = 'No se pudieron cargar los avisos: ' + error.message;
+
+    }
+}
+
+
+/* =========================================================
+   PROTECCIÓN DE TEXTO HTML
+   ========================================================= */
+
+function escaparTextoDividendos(valor) {
+
+    return String(valor ?? '').replace(/[&<>"']/g, caracter => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+    })[caracter]);
+
+}
+
 
 function recalcularRisk() {
 
