@@ -1371,6 +1371,7 @@ async function cargarPestanaDividendos() {
    ESTRATEGIA DE DIVIDENDOS - LISTA DE SEGUIMIENTO
    ========================================================= */
 
+
 async function inicializarDividendos() {
 
     const btnAnadir = document.getElementById('divi-btn-anadir');
@@ -1386,62 +1387,67 @@ async function inicializarDividendos() {
         'divi-calendario-wrapper'
     );
 
-    if (btnToggleCalendario && wrapperCalendario &&
-        !btnToggleCalendario.dataset.inicializado) {
+    // Inicializar botón para contraer/desplegar el calendario.
+    if (
+        btnToggleCalendario &&
+        wrapperCalendario &&
+        !btnToggleCalendario.dataset.inicializado
+    ) {
 
         btnToggleCalendario.dataset.inicializado = 'true';
 
         btnToggleCalendario.addEventListener('click', () => {
+
             const contraido = wrapperCalendario.classList.toggle('contraido');
 
             btnToggleCalendario.textContent = contraido
                 ? '⌄ Desplegar calendario'
                 : '⌃ Contraer calendario';
+
         });
     }
 
+    // Comprobar que existen los elementos necesarios.
     if (!btnAnadir || !btnGuardar || !btnCancelar || !formulario) {
         console.error('No se encuentran los elementos de Dividendos.');
         return;
     }
 
-    // Evitar registrar los eventos más de una vez.
-    // Evitar registrar los eventos más de una vez.
+    // Registrar los eventos una sola vez.
     if (btnAnadir.dataset.inicializado !== 'true') {
 
         btnAnadir.dataset.inicializado = 'true';
 
+        // Mostrar u ocultar formulario.
         btnAnadir.addEventListener('click', () => {
             formulario.hidden = !formulario.hidden;
         });
 
+        // Cancelar alta de activo.
         btnCancelar.addEventListener('click', () => {
             formulario.hidden = true;
-            document.getElementById('divi-form-mensaje').textContent = '';
+
+            const mensaje = document.getElementById('divi-form-mensaje');
+
+            if (mensaje) {
+                mensaje.textContent = '';
+            }
         });
 
+        // Guardar activo.
         btnGuardar.addEventListener('click', guardarActivoDividendos);
     }
 
-    btnAnadir.addEventListener('click', () => {
-        formulario.hidden = !formulario.hidden;
-    });
-
-    btnCancelar.addEventListener('click', () => {
-        formulario.hidden = true;
-        document.getElementById('divi-form-mensaje').textContent = '';
-    });
-
-    btnGuardar.addEventListener('click', guardarActivoDividendos);
-
+    // Cargar lista y avisos.
     await cargarListaDividendos();
     await cargarAvisosDividendos();
 
-    // Inicializar calendario de dividendos
+    // Inicializar navegación del calendario.
     const btnMesAnterior = document.getElementById('divi-mes-anterior');
     const btnMesSiguiente = document.getElementById('divi-mes-siguiente');
 
     if (btnMesAnterior && !btnMesAnterior.dataset.inicializado) {
+
         btnMesAnterior.dataset.inicializado = 'true';
 
         btnMesAnterior.addEventListener('click', () => {
@@ -1450,6 +1456,7 @@ async function inicializarDividendos() {
     }
 
     if (btnMesSiguiente && !btnMesSiguiente.dataset.inicializado) {
+
         btnMesSiguiente.dataset.inicializado = 'true';
 
         btnMesSiguiente.addEventListener('click', () => {
@@ -1457,8 +1464,10 @@ async function inicializarDividendos() {
         });
     }
 
+    // Cargar calendario.
     await cargarCalendarioDividendos();
 }
+
 
 
 // ============================================================
